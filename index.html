@@ -332,19 +332,31 @@ document.addEventListener("click", function () { hideTapBeat(); });
 var metroState = 0, metroBeat = 1, metroIntervalH = null;
 var metroAudio = null;
 
-function metroCtx() {
+function metroUnlock() {
+  // iOS requires the AudioContext to be created AND unlocked inside a user tap —
+  // otherwise it stays suspended forever and no click is ever heard
   if (!metroAudio) {
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) metroAudio = new AC();
+    if (!AC) return;
+    metroAudio = new AC();
   }
-  return metroAudio;
+  if (metroAudio.state !== "running") {
+    try { metroAudio.resume(); } catch (e) {}
+  }
+  try {   // play one sample of silence — the iOS unlock trick
+    var b = metroAudio.createBuffer(1, 1, 22050);
+    var s = metroAudio.createBufferSource();
+    s.buffer = b;
+    s.connect(metroAudio.destination);
+    s.start(0);
+  } catch (e) {}
 }
 
 // synthesized click: low 900 Hz (beats 1 & 5), normal 1200 Hz, high accent 1500 Hz (beats 4 & 8)
 function playClick(freq, ms, tau, amp) {
-  var ctx = metroCtx();
+  var ctx = metroAudio;
   if (!ctx) return;
-  if (ctx.state === "suspended") ctx.resume();
+  if (ctx.state !== "running") { try { ctx.resume(); } catch (e) {} }
   var rate = ctx.sampleRate;
   var n = Math.floor(rate * ms / 1000);
   var buf = ctx.createBuffer(1, n, rate);
@@ -401,6 +413,7 @@ function stopMetronome() {
 
 $("btnMetronome").onclick = function (e) {
   e.stopPropagation();   // tapping the metronome does not dismiss Tap Beat
+  metroUnlock();         // create + unlock the audio inside the tap (required on iOS)
   metroState = (metroState + 1) % 3;
   if (metroState === 1) startMetronome();
   else if (metroState === 2) playMetroBeat();
