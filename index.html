@@ -27,7 +27,7 @@
            font-weight:normal; white-space:nowrap; }
 
   /* ---- bottom controls ---- */
-  #bpm { position:absolute; left:50%; transform:translateX(-50%); bottom:22.5%; text-align:center;
+  #bpm { position:absolute; left:91%; transform:translateX(-50%); bottom:22.5%; text-align:center;
          color:#969cab; font-weight:normal; font-size:clamp(14px, 3.4vh, 30px);
          border:2px solid #828282; border-radius:0.6em; padding:0.15em 0.9em; background:transparent;
          cursor:pointer; }
@@ -35,11 +35,17 @@
                 width:min(17vw, 30vh); height:min(17vw, 30vh); border-radius:50%; border:0; cursor:pointer;
                 background:#3e3737; color:#c6202a; font-family:inherit; font-weight:normal;
                 font-size:clamp(13px, 3.4vh, 30px); display:none; z-index:4; padding:0; }
-  .ctl { position:absolute; bottom:6%; height:14vh; border:0; cursor:pointer;
+  .ctl { position:absolute; bottom:6%; height:12vh; border:0; cursor:pointer;
          font-weight:bold; color:#000; font-size:clamp(18px, 6vh, 54px); border-radius:0.35em; }
-  #btnMinus { left:1.5%;  width:9vw; background:rgba(205,92,92,0.5); }
+  #btnMinus { right:9.5%; width:7vw; background:rgba(205,92,92,0.5); }
   #btnMode  { left:36%;   width:28%; background:rgba(107,142,35,0.5); font-size:clamp(14px, 4vh, 36px); }
-  #btnPlus  { right:1.5%; width:9vw; background:rgba(65,105,225,0.5); }
+  #btnPlus  { right:1.5%; width:7vw; background:rgba(65,105,225,0.5); }
+  #btnMetronome { position:absolute; left:3.25vw; bottom:6%; width:min(13vw, 22vh); height:min(13vw, 22vh);
+                  border:0; border-radius:24%; cursor:pointer; background:#3e7d7d; padding:0;
+                  display:flex; align-items:center; justify-content:center; z-index:3; }
+  #btnMetronome svg { width:62%; height:62%; }
+  #metroNum { color:#fff; font-weight:bold; line-height:1; font-family:inherit;
+              font-size:calc(min(13vw, 22vh) * 0.62); }
 
   /* ---- selection panel ---- */
   #panel { position:absolute; left:1.5%; top:10%; width:46%; height:84%; background:#1a1a1a;
@@ -74,6 +80,23 @@
 
   <div id="bpm">90 BPM</div>
   <button id="btnTapBeat">Tap Beat</button>
+  <button id="btnMetronome">
+    <svg id="metroIcon" viewBox="0 0 100 100">
+      <g stroke="#000" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="38,18 62,18 76,84 24,84"/>
+        <line x1="45" y1="32" x2="45" y2="68"/>
+        <line x1="55" y1="32" x2="55" y2="68"/>
+        <line x1="45" y1="32" x2="55" y2="32"/>
+        <line x1="45" y1="41" x2="55" y2="41"/>
+        <line x1="45" y1="50" x2="55" y2="50"/>
+        <line x1="45" y1="59" x2="55" y2="59"/>
+        <line x1="45" y1="68" x2="55" y2="68"/>
+        <line x1="48" y1="72" x2="66" y2="24"/>
+      </g>
+      <circle cx="66" cy="24" r="5.5" fill="#000"/>
+    </svg>
+    <span id="metroNum" style="display:none"></span>
+  </button>
   <button id="btnMinus" class="ctl">-</button>
   <button id="btnMode"  class="ctl">Mode 1</button>
   <button id="btnPlus"  class="ctl">+</button>
@@ -206,6 +229,8 @@ function setBpm(v) {
   bpm = Math.max(20, Math.min(300, v));
   $("bpm").textContent = bpm + " BPM";
   if (timerHandle) { clearTimeout(timerHandle); schedule(); }   // apply the new timing immediately
+  // keep a running metronome in sync with the new tempo (it drives the string changes)
+  if (metroIntervalH) { clearInterval(metroIntervalH); metroIntervalH = setInterval(metroTick, 60000 / bpm); }
 }
 
 function stepBpm(delta) { setBpm(bpm + delta); }
@@ -302,6 +327,85 @@ $("btnTapBeat").addEventListener("click", function (e) {
 
 // click anywhere outside -> the Tap Beat button disappears
 document.addEventListener("click", function () { hideTapBeat(); });
+
+/* ---- Metronome (bottom-left button): icon -> numbers 1-8 -> numbers + clicks ---- */
+var metroState = 0, metroBeat = 1, metroIntervalH = null;
+var metroAudio = null;
+
+function metroCtx() {
+  if (!metroAudio) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) metroAudio = new AC();
+  }
+  return metroAudio;
+}
+
+// synthesized click: low 900 Hz (beats 1 & 5), normal 1200 Hz, high accent 1500 Hz (beats 4 & 8)
+function playClick(freq, ms, tau, amp) {
+  var ctx = metroCtx();
+  if (!ctx) return;
+  if (ctx.state === "suspended") ctx.resume();
+  var rate = ctx.sampleRate;
+  var n = Math.floor(rate * ms / 1000);
+  var buf = ctx.createBuffer(1, n, rate);
+  var d = buf.getChannelData(0);
+  var attack = Math.max(1, Math.floor(rate / 2000));
+  for (var i = 0; i < n; i++) {
+    var t = i / rate;
+    var env = Math.exp(-t / tau);
+    if (i < attack) env *= i / attack;
+    d[i] = Math.sin(2 * Math.PI * freq * t) * env * amp;
+  }
+  var src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(ctx.destination);
+  src.start();
+}
+
+function playMetroBeat() {
+  if (metroBeat === 4 || metroBeat === 8) playClick(1500, 70, 0.012, 0.70);
+  else if (metroBeat === 1 || metroBeat === 5) playClick(900, 60, 0.010, 0.60);
+  else playClick(1200, 50, 0.008, 0.55);
+}
+
+function renderMetro() {
+  if (metroState === 0) {
+    $("metroIcon").style.display = "";
+    $("metroNum").style.display = "none";
+  } else {
+    $("metroIcon").style.display = "none";
+    var num = $("metroNum");
+    num.style.display = "";
+    num.textContent = metroBeat;
+  }
+}
+
+function metroTick() {
+  metroBeat = metroBeat % 8 + 1;
+  renderMetro();
+  if (metroState === 2) playMetroBeat();
+  if (metroBeat === 6) showNext();   // change the move string on count 6
+}
+
+function startMetronome() {
+  metroBeat = 1;
+  if (timerHandle) { clearTimeout(timerHandle); timerHandle = null; }  // metronome drives the string changes
+  renderMetro();
+  metroIntervalH = setInterval(metroTick, 60000 / bpm);
+}
+
+function stopMetronome() {
+  if (metroIntervalH) { clearInterval(metroIntervalH); metroIntervalH = null; }
+  schedule();   // resume the normal string timing
+}
+
+$("btnMetronome").onclick = function (e) {
+  e.stopPropagation();   // tapping the metronome does not dismiss Tap Beat
+  metroState = (metroState + 1) % 3;
+  if (metroState === 1) startMetronome();
+  else if (metroState === 2) playMetroBeat();
+  else { stopMetronome(); renderMetro(); }
+};
 
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.close(); });
 window.addEventListener("resize", fitFont);
