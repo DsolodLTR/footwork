@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Footwork Loader</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#000; overflow:hidden;
+               font-family: Arial, "Segoe UI", sans-serif; -webkit-user-select:none; user-select:none; }
+  #app { position:fixed; inset:0; background:#000; }
+
+  /* ---- icon buttons ---- */
+  .iconbtn { position:absolute; background:transparent; border:0; padding:0; cursor:pointer; }
+  #btnMenu { left:1.5%; top:2%; width:6vw; height:9vh; min-width:44px; min-height:44px; }
+  #btnMenu .bar { display:block; width:55%; height:6%; max-height:6px; margin:14% auto; background:#c9cedb; border-radius:3px; }
+  #btnPower { right:1.5%; top:2%; width:6vw; height:9vh; min-width:44px; min-height:44px; }
+  #btnMenu, #btnPower { opacity:0.5; }
+
+  /* ---- displays ---- */
+  #disp1, #disp2 { position:absolute; left:0; width:100%; display:flex; align-items:center; justify-content:center;
+                   overflow:hidden; }
+  #disp1 { top:17%; height:20%; }
+  #disp2 { top:42%; height:20%; }
+  .card1 { background:#2B2B2B; color:#FFD400; border-radius:0.5em; padding:0.35em 1.2em;
+           font-weight:normal; white-space:nowrap; }
+  .card2 { background:#232C3D; color:#5B9BE6; border-radius:0.5em; padding:0.35em 1.2em;
+           font-weight:normal; white-space:nowrap; }
+
+  /* ---- bottom controls ---- */
+  #bpm { position:absolute; left:50%; transform:translateX(-50%); bottom:22.5%; text-align:center;
+         color:#969cab; font-weight:normal; font-size:clamp(14px, 3.4vh, 30px);
+         border:2px solid #828282; border-radius:0.6em; padding:0.15em 0.9em; background:transparent;
+         cursor:pointer; }
+  #btnTapBeat { position:absolute; left:calc(76.75% - min(8.5vw, 15vh)); top:calc(72% - min(8.5vw, 15vh));
+                width:min(17vw, 30vh); height:min(17vw, 30vh); border-radius:50%; border:0; cursor:pointer;
+                background:#3e3737; color:#c6202a; font-family:inherit; font-weight:normal;
+                font-size:clamp(13px, 3.4vh, 30px); display:none; z-index:4; padding:0; }
+  .ctl { position:absolute; bottom:6%; height:14vh; border:0; cursor:pointer;
+         font-weight:bold; color:#000; font-size:clamp(18px, 6vh, 54px); border-radius:0.35em; }
+  #btnMinus { left:1.5%;  width:9vw; background:rgba(205,92,92,0.5); }
+  #btnMode  { left:36%;   width:28%; background:rgba(107,142,35,0.5); font-size:clamp(14px, 4vh, 36px); }
+  #btnPlus  { right:1.5%; width:9vw; background:rgba(65,105,225,0.5); }
+
+  /* ---- selection panel ---- */
+  #panel { position:absolute; left:1.5%; top:10%; width:46%; height:84%; background:#1a1a1a;
+           border:2px solid #3c404e; border-radius:18px;
+           display:none; flex-direction:column; padding:1%; box-sizing:border-box; z-index:5; }
+  #panel.open { display:flex; }
+  #panel .row { display:flex; gap:1%; margin:0.6% 0; }
+  #panel .row button { flex:1; background:gray; color:#000; font-weight:bold; border:0; cursor:pointer;
+                       padding:2.2% 0; font-size:clamp(12px, 2.6vh, 24px); border-radius:10px; }
+  #list { flex:1; overflow-y:auto; background:#232323; margin:0.6% 0; }
+  .item { display:flex; align-items:center; color:#fff; cursor:pointer;
+          font-size:clamp(14px, 3.2vh, 30px); padding:0.25em 0.5em; }
+  .item .box { width:0.55em; height:0.55em; border:2px solid #666; background:#373737;
+               border-radius:22%; margin-right:0.6em; flex:0 0 auto; position:relative; box-sizing:border-box; }
+  .item.checked .box { background-color:#1E90FF; border-color:#1E90FF; }
+</style>
+</head>
+<body>
+<div id="app">
+  <button id="btnMenu" class="iconbtn" title="Option">
+    <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+  </button>
+  <button id="btnPower" class="iconbtn" title="Exit">
+    <svg viewBox="0 0 40 40" width="100%" height="100%">
+      <path d="M 20 6 L 20 20" stroke="#ff5a4e" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M 29.5 10.5 A 13 13 0 1 1 10.5 10.5" stroke="#ff5a4e" stroke-width="4" stroke-linecap="round" fill="none"/>
+    </svg>
+  </button>
+
+  <div id="disp1"><span id="card1" class="card1"></span></div>
+  <div id="disp2"><span id="card2" class="card2"></span></div>
+
+  <div id="bpm">90 BPM</div>
+  <button id="btnTapBeat">Tap Beat</button>
+  <button id="btnMinus" class="ctl">-</button>
+  <button id="btnMode"  class="ctl">Mode 1</button>
+  <button id="btnPlus"  class="ctl">+</button>
+
+  <div id="panel">
+    <div class="row">
+      <button id="btnFootwork">Footwork</button>
+      <button id="btnMapping">Mapping</button>
+      <button id="btnLoad">Load</button>
+      <input type="file" id="fileInput" accept=".txt,text/plain" style="display:none">
+    </div>
+    <div id="list"></div>
+    <div class="row">
+      <button id="btnAll">ALL</button>
+      <button id="btnClear">CLEAR</button>
+      <button id="btnClose">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+var DEFAULT_LIST = ["Inside Basic", "Inside Basic Cross Front", "Inside Basic Cross Behind", "Inside Basic w ChaCha", "Outside Basic", "Outside Cross Front", "Outside Cross Behind", "Outside Basic w ChaCha", "Inside Basic Bass Timing", "Outside Basic Bass Timing", "Rock Step", "Rock Bass Timing Step", "Bachata Box", "Bachata Box w ChaCha", "Diagonal Step", "Sway Step", "Sway Step w ChaCha", "Basic F/B", "Basic F/B w ChaCha", "Traditional Basic", "Traditional Basic w ChaCha", "3,7 Basic", "3,7 Cross Front", "3,7 Cross Behind", "3,7 w ChaCha", "3,7 Outside Cross Front", "Drop Step", "Inside Turn", "Outside Turn", "Prep Turn", "Reverse Prep Turn", "Delayed Turn", "Double Turn", "Basic with 3 Taps", "Side 2 Taps Leading Leg", "Side 2 Taps Following Leg", "Flare Step", "Ataca Special", "Ataca Special w ChaCha", "Motown", "Tiguere Special", "Tiguere Special w ChaCha", "Bass Inside Basic", "Bass Outside Basic", "Chu Chu Step Opt1", "Chu Chu Step Opt2", "Chu Chu Step Opt3", "Syncopated Basic Half", "Syncopated Basic Full", "Tap Left Tap Right", "Shuffle Step L/R", "Shuffle Step F/B", "Shuffle and Tripple Step L/R", "Shuffle and Tripple Step F/B", "Alemana Special Toe", "Alemana Special Heel", "Front Cross", "Kick and Drop", "Cross Step", "Front Double Step", "Front Double ChaCha", "Grapevine Step Behind", "Grapevine Step Front", "Swivel Step", "Side Rock Double", "Back Taps", "Kick Kick Slide L/R", "Kick Kick Slide F/B", "Kick Flicks", "Phrase Step", "Flamenco Step", "Phrase Step F/B", "Slide Heel Toe", "La Capital L/R", "La Capital F/B", "Alemana Toe Heel Cross Toe", "Scissor Step", "Switch Up", "Step Tap Step", "Front Strike Flare", "Syncopated Outside Cross", "Jump on 3&7", "Cross Double Tap", "La Capital Sweep The Floor", "Syncopated F/B Half", "Syncopated F/B Full", "Flare w Steps", "Switch w Slide", "Bachata Box w Kick", "Switch w 3 Taps", "Pas-De-Borree", "Pas-De-Borree Cross", "Caballito", "Rock With You", "Front Tap Flare Step", "Alemana Syncopaded Special Step", "Kick and A Strike Step"];
+
+var MAPPING_LIST = ["Basic Inside", "Basic Outside", "Inside Turn", "Outside Turn", "Delayed Turn", "Prep Turn", "Reverse Prep Turn", "Basic Inside F/B", "Basic Outside F/B", "Cross Body Lead", "Drop Step", "Merengue Half Turn", "Basic Step in Place", "Switch Position", "MoTown Basic Step", "Pivot Quarter Turn", "Bachata Box", "Merengue Full Turn", "L-Step", "180 Pivot Turn", "Box Step Cross Front/Behind", "Diagonal Step", "He Goes She Goes Turn", "Traditional Basic", "Cross-Step-Switch", "Rock Step or Side Step", "Dominican Turn", "3&7 Basic Step", "Twist Step to switch Positions", "Sway Step", "Weight Transfer", "Weight Transfer F/B", "Step Pas-De-Borree, Cross Over Step", "Ataca Special Step"];
+
+var currentList = [];
+var currentName = "Footwork";
+var checked = [];
+var bpm = 90;
+var mode = 1;
+var seq = 0;
+var timerHandle = null;
+var wakeLock = null;
+
+function $(id) { return document.getElementById(id); }
+
+function intervalMs() {
+  return 8 * 60000 / bpm;   // all modes: every 8 beats (twice the old timing)
+}
+
+function schedule() {
+  if (timerHandle) clearTimeout(timerHandle);
+  timerHandle = setTimeout(function () { showNext(); schedule(); }, intervalMs());
+}
+
+function selected() {
+  var out = [];
+  for (var i = 0; i < currentList.length; i++) if (checked[i]) out.push(currentList[i]);
+  return out;
+}
+
+function setBlue2(t) {
+  var c2 = $("card2");
+  c2.textContent = t;
+  c2.style.display = t ? "" : "none";   // hide the empty blue card (like the EXE)
+}
+
+function showNext() {
+  var moves = selected();
+  var d1 = $("card1");
+  if (moves.length === 0) { d1.textContent = "(no moves selected)"; setBlue2(""); return; }
+  if (mode === 1) {
+    d1.textContent = moves[seq % moves.length]; seq++; setBlue2("");
+  } else if (mode === 2) {
+    d1.textContent = moves[Math.floor(Math.random() * moves.length)]; setBlue2("");
+  } else {
+    var first = Math.floor(Math.random() * moves.length);
+    d1.textContent = moves[first];
+    if (moves.length > 1) {
+      var second = Math.floor(Math.random() * (moves.length - 1));
+      if (second >= first) second++;
+      setBlue2(moves[second]);
+    } else setBlue2("");
+  }
+}
+
+function fitFont() {
+  var c1 = $("card1"), c2 = $("card2");
+  var availW = window.innerWidth * 0.98;
+  if (availW <= 0) return;
+  var ctx = document.createElement("canvas").getContext("2d");
+  // widest string at 100px
+  var widest = "", widestW = 0;
+  var list = currentList;
+  for (var i = 0; i < list.length; i++) {
+    ctx.font = "100px Arial";
+    var w = ctx.measureText(list[i]).width;
+    if (w > widestW) { widestW = w; widest = list[i]; }
+  }
+  var size = Math.floor(window.innerHeight * 0.17);
+  while (size > 8) {
+    ctx.font = size + "px Arial";
+    if (ctx.measureText(widest).width + 2.4 * size <= availW) break;   // + card padding (1.2em each side)
+    size--;
+  }
+  c1.style.fontSize = size + "px";
+  c2.style.fontSize = size + "px";
+}
+
+function renderList() {
+  var host = $("list");
+  host.innerHTML = "";
+  var list = currentList;
+  for (var i = 0; i < list.length; i++) {
+    (function (idx) {
+      var row = document.createElement("div");
+      row.className = "item" + (checked[idx] ? " checked" : "");
+      var box = document.createElement("span"); box.className = "box";
+      var txt = document.createElement("span"); txt.textContent = list[idx];
+      row.appendChild(box); row.appendChild(txt);
+      row.onclick = function () { checked[idx] = !checked[idx]; renderList(); };
+      host.appendChild(row);
+    })(i);
+  }
+}
+
+function loadList(arr, name) {
+  currentList = arr;
+  currentName = name;
+  checked = [];
+  for (var i = 0; i < arr.length; i++) checked.push(true);  // all selected by default
+  renderList();
+  fitFont();
+  seq = 0;
+}
+
+function setBpm(v) {
+  bpm = Math.max(20, Math.min(300, v));
+  $("bpm").textContent = bpm + " BPM";
+  if (timerHandle) { clearTimeout(timerHandle); schedule(); }   // apply the new timing immediately
+}
+
+function stepBpm(delta) { setBpm(bpm + delta); }
+
+function attachHold(el, delta) {
+  var to = null, iv = null;
+  function start(e) {
+    e.preventDefault();
+    stepBpm(delta);                                   // single step on press
+    to = setTimeout(function () {                     // 0.5s delay, then fast repeat
+      iv = setInterval(function () { stepBpm(delta); }, 70);
+    }, 500);
+  }
+  function stop() { clearTimeout(to); clearInterval(iv); to = iv = null; }
+  el.addEventListener("pointerdown", start);
+  el.addEventListener("pointerup", stop);
+  el.addEventListener("pointerleave", stop);
+  el.addEventListener("pointercancel", stop);
+}
+
+/* ---- wiring ---- */
+$("btnMenu").onclick = function () { $("panel").classList.toggle("open"); };
+$("btnClose").onclick = function () { $("panel").classList.remove("open"); };
+$("btnAll").onclick = function () { for (var i = 0; i < checked.length; i++) checked[i] = true; renderList(); };
+$("btnClear").onclick = function () { for (var i = 0; i < checked.length; i++) checked[i] = false; renderList(); };
+$("btnFootwork").onclick = function () { loadList(DEFAULT_LIST, "Footwork"); };
+$("btnMapping").onclick = function () { loadList(MAPPING_LIST, "Mapping"); };
+$("btnLoad").onclick = function () { $("fileInput").click(); };
+$("fileInput").onchange = function () {
+  var f = this.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var lines = String(reader.result).split(/\r?\n/);
+    var arr = [];
+    for (var i = 0; i < lines.length; i++) {
+      var t = lines[i].trim();
+      if (t) arr.push(t);
+    }
+    if (arr.length > 0) loadList(arr, f.name);
+  };
+  reader.readAsText(f);
+  this.value = "";   // allow re-loading the same file again
+};
+$("btnMode").onclick = function () {
+  mode = (mode % 3) + 1;
+  $("btnMode").textContent = "Mode " + mode;
+  seq = 0;
+  if (timerHandle) { clearTimeout(timerHandle); schedule(); }   // apply timing immediately
+};
+$("btnPower").onclick = function () { window.close(); };
+attachHold($("btnMinus"), -1);
+attachHold($("btnPlus"), 1);
+
+/* ---- Tap Beat ---- */
+var tapTimes = [];
+var tapFlashTO = null;
+var tapBeatVisible = false;
+
+function toggleTapBeat() {
+  tapBeatVisible = !tapBeatVisible;
+  $("btnTapBeat").style.display = tapBeatVisible ? "block" : "none";
+  tapTimes = [];
+}
+
+function hideTapBeat() {
+  if (!tapBeatVisible) return;
+  tapBeatVisible = false;
+  $("btnTapBeat").style.display = "none";
+  tapTimes = [];
+}
+
+$("bpm").addEventListener("click", function (e) { e.stopPropagation(); toggleTapBeat(); });
+
+$("btnTapBeat").addEventListener("click", function (e) {
+  e.stopPropagation();
+  // flash the label 50% brighter on each tap
+  var b = $("btnTapBeat");
+  b.style.color = "#ff303f";
+  if (tapFlashTO) clearTimeout(tapFlashTO);
+  tapFlashTO = setTimeout(function () { b.style.color = ""; }, 150);
+
+  var now = Date.now();
+  // a long pause (> 3 s) restarts the measurement
+  if (tapTimes.length > 0 && now - tapTimes[tapTimes.length - 1] > 3000) tapTimes = [];
+  tapTimes.push(now);
+  if (tapTimes.length >= 2) {
+    var total = 0;
+    for (var i = 1; i < tapTimes.length; i++) total += tapTimes[i] - tapTimes[i - 1];
+    var avg = total / (tapTimes.length - 1);
+    if (avg > 0) setBpm(Math.round(60000 / avg));   // new BPM from the average tap interval
+  }
+});
+
+// click anywhere outside -> the Tap Beat button disappears
+document.addEventListener("click", function () { hideTapBeat(); });
+
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.close(); });
+window.addEventListener("resize", fitFont);
+
+// keep the screen awake during practice (best effort)
+document.addEventListener("pointerdown", function () {
+  if (navigator.wakeLock && !wakeLock) {
+    navigator.wakeLock.request("screen").then(function (wl) { wakeLock = wl; }).catch(function () {});
+  }
+}, { once: false });
+
+/* ---- start ---- */
+loadList(DEFAULT_LIST, "Footwork");
+showNext();
+schedule();
+</script>
+</body>
+</html>
