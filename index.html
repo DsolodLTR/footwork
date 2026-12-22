@@ -47,10 +47,11 @@
                   display:flex; align-items:center; justify-content:center; z-index:3; }
   #btnMetronome svg { width:87.5%; height:87.5%; }   /* icon 75% bigger */
   #metroNum { color:#969cab; font-weight:normal; line-height:1; font-family:inherit;
-              font-size:calc(min(13vw, 22vh) * 0.87); }   /* no offset — geometric center */
+              font-size:calc(min(13vw, 22vh) * 0.87);
+              display:block; width:100%; text-align:center; }   /* geometric center, robust on all browsers */
 
   /* ---- selection panel ---- */
-  #panel { position:absolute; left:1.5%; top:8%; width:80.5%; height:88%; background:#1a1a1a;   /* 75% wider (46% → 80.5%) */
+  #panel { position:absolute; left:1.5%; top:0; width:80.5%; height:100%; background:#1a1a1a;   /* top of the screen → max list height */
            border:2px solid #3c404e; border-radius:18px;
            display:none; flex-direction:column; padding:0.6%; box-sizing:border-box; z-index:5; }
   #panel.open { display:flex; }
@@ -59,7 +60,7 @@
                        padding:0.6% 0; font-size:clamp(24px, 5.2vh, 48px); border-radius:10px; }   /* shorter buttons → taller list */
   #list { flex:1; overflow-y:auto; background:#232323; margin:0.2% 0; }   /* list takes all leftover space */
   .item { display:flex; align-items:center; color:#fff; cursor:pointer;
-          font-size:clamp(20px, 4.76vh, 44px); padding:0.1em 0.5em; }   /* font 15% smaller, line gap 20% smaller */
+          font-size:clamp(16px, 3.8vh, 35px); padding:0.075em 0.5em; }   /* font 20% smaller, line gap 25% smaller */
   .item .box { width:0.55em; height:0.55em; border:2px solid #666; background:#373737;
                border-radius:22%; margin-right:0.6em; flex:0 0 auto; position:relative; box-sizing:border-box; }
   .item.checked .box { background-color:#1E90FF; border-color:#1E90FF; }
