@@ -47,19 +47,19 @@
                   display:flex; align-items:center; justify-content:center; z-index:3; }
   #btnMetronome svg { width:87.5%; height:87.5%; }   /* icon 75% bigger */
   #metroNum { color:#969cab; font-weight:normal; line-height:1; font-family:inherit;
-              font-size:calc(min(13vw, 22vh) * 0.87); position:relative; left:10px; }
+              font-size:calc(min(13vw, 22vh) * 0.87); }   /* no offset — geometric center */
 
   /* ---- selection panel ---- */
-  #panel { position:absolute; left:1.5%; top:10%; width:80.5%; height:84%; background:#1a1a1a;   /* 75% wider (46% → 80.5%) */
+  #panel { position:absolute; left:1.5%; top:8%; width:80.5%; height:88%; background:#1a1a1a;   /* 75% wider (46% → 80.5%) */
            border:2px solid #3c404e; border-radius:18px;
-           display:none; flex-direction:column; padding:1%; box-sizing:border-box; z-index:5; }
+           display:none; flex-direction:column; padding:0.6%; box-sizing:border-box; z-index:5; }
   #panel.open { display:flex; }
   #panel .row { display:flex; gap:1%; margin:0.3% 0; }   /* tight rows hug the panel edges */
   #panel .row button { flex:1; background:gray; color:#000; font-weight:bold; border:0; cursor:pointer;
                        padding:0.6% 0; font-size:clamp(24px, 5.2vh, 48px); border-radius:10px; }   /* shorter buttons → taller list */
-  #list { flex:1; overflow-y:auto; background:#232323; margin:0.6% 0; }
+  #list { flex:1; overflow-y:auto; background:#232323; margin:0.2% 0; }   /* list takes all leftover space */
   .item { display:flex; align-items:center; color:#fff; cursor:pointer;
-          font-size:clamp(24px, 5.6vh, 52px); padding:0.125em 0.5em; }   /* line gap 50% smaller */
+          font-size:clamp(20px, 4.76vh, 44px); padding:0.1em 0.5em; }   /* font 15% smaller, line gap 20% smaller */
   .item .box { width:0.55em; height:0.55em; border:2px solid #666; background:#373737;
                border-radius:22%; margin-right:0.6em; flex:0 0 auto; position:relative; box-sizing:border-box; }
   .item.checked .box { background-color:#1E90FF; border-color:#1E90FF; }
