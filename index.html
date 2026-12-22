@@ -33,19 +33,21 @@
          cursor:pointer; }
   #btnTapBeat { position:absolute; left:calc(76.75% - min(8.5vw, 15vh)); top:calc(72% - min(8.5vw, 15vh));
                 width:min(17vw, 30vh); height:min(17vw, 30vh); border-radius:50%; border:0; cursor:pointer;
-                background:#3e3737; color:#c6202a; font-family:inherit; font-weight:normal;
-                font-size:clamp(13px, 3.4vh, 30px); display:none; z-index:4; padding:0; }
+                background:#393331; color:#aa9832; font-family:inherit; font-weight:normal;
+                font-size:calc(min(17vw, 30vh) * 0.27); line-height:1.15; text-align:center;
+                display:none; z-index:4; padding:0; }
   .ctl { position:absolute; bottom:6%; height:12vh; border:0; cursor:pointer;
-         font-weight:bold; color:#000; font-size:clamp(18px, 6vh, 54px); border-radius:0.35em; }
-  #btnMinus { right:9.5%; width:7vw; background:rgba(205,92,92,0.5); }
-  #btnMode  { left:36%;   width:28%; background:rgba(107,142,35,0.5); font-size:clamp(14px, 4vh, 36px); }
-  #btnPlus  { right:1.5%; width:7vw; background:rgba(65,105,225,0.5); }
+         font-weight:bold; color:#000; font-size:clamp(36px, 12vh, 108px); border-radius:0.35em; }
+  #btnMinus { right:9.5%; width:7vw; background:#5c2b2b; }
+  #btnMode  { left:36%;   width:28%; background:#394919; font-size:clamp(28px, 8vh, 72px); }
+  #btnPlus  { right:1.5%; width:7vw; background:#29386a; }
+  #btnMinus, #btnPlus { display:grid; place-items:center; line-height:1; padding:0; }   /* symbols at the geometric center */
   #btnMetronome { position:absolute; left:3.25vw; bottom:6%; width:min(13vw, 22vh); height:min(13vw, 22vh);
-                  border:0; border-radius:24%; cursor:pointer; background:#3e7d7d; padding:0;
+                  border:0; border-radius:24%; cursor:pointer; background:#1e3c39; padding:0;
                   display:flex; align-items:center; justify-content:center; z-index:3; }
-  #btnMetronome svg { width:62%; height:62%; }
-  #metroNum { color:#fff; font-weight:bold; line-height:1; font-family:inherit;
-              font-size:calc(min(13vw, 22vh) * 0.62); }
+  #btnMetronome svg { width:87.5%; height:87.5%; }   /* icon 75% bigger */
+  #metroNum { color:#969cab; font-weight:normal; line-height:1; font-family:inherit;
+              font-size:calc(min(13vw, 22vh) * 0.87); position:relative; left:10px; }
 
   /* ---- selection panel ---- */
   #panel { position:absolute; left:1.5%; top:10%; width:46%; height:84%; background:#1a1a1a;
@@ -54,10 +56,10 @@
   #panel.open { display:flex; }
   #panel .row { display:flex; gap:1%; margin:0.6% 0; }
   #panel .row button { flex:1; background:gray; color:#000; font-weight:bold; border:0; cursor:pointer;
-                       padding:2.2% 0; font-size:clamp(12px, 2.6vh, 24px); border-radius:10px; }
+                       padding:2.2% 0; font-size:clamp(24px, 5.2vh, 48px); border-radius:10px; }
   #list { flex:1; overflow-y:auto; background:#232323; margin:0.6% 0; }
   .item { display:flex; align-items:center; color:#fff; cursor:pointer;
-          font-size:clamp(14px, 3.2vh, 30px); padding:0.25em 0.5em; }
+          font-size:clamp(24px, 5.6vh, 52px); padding:0.25em 0.5em; }
   .item .box { width:0.55em; height:0.55em; border:2px solid #666; background:#373737;
                border-radius:22%; margin-right:0.6em; flex:0 0 auto; position:relative; box-sizing:border-box; }
   .item.checked .box { background-color:#1E90FF; border-color:#1E90FF; }
@@ -79,7 +81,7 @@
   <div id="disp2"><span id="card2" class="card2"></span></div>
 
   <div id="bpm">90 BPM</div>
-  <button id="btnTapBeat">Tap Beat</button>
+  <button id="btnTapBeat">TAP<br>BEAT</button>
   <button id="btnMetronome">
     <svg id="metroIcon" viewBox="0 0 100 100">
       <g stroke="#000" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -97,7 +99,7 @@
     </svg>
     <span id="metroNum" style="display:none"></span>
   </button>
-  <button id="btnMinus" class="ctl">-</button>
+  <button id="btnMinus" class="ctl">−</button>
   <button id="btnMode"  class="ctl">Mode 1</button>
   <button id="btnPlus"  class="ctl">+</button>
 
@@ -157,6 +159,7 @@ function setBlue2(t) {
 }
 
 function showNext() {
+  applyCardPosition();   // card position updates only when the string repaints (same as the EXE)
   var moves = selected();
   var d1 = $("card1");
   if (moves.length === 0) { d1.textContent = "(no moves selected)"; setBlue2(""); return; }
@@ -275,6 +278,11 @@ $("fileInput").onchange = function () {
   reader.readAsText(f);
   this.value = "";   // allow re-loading the same file again
 };
+function applyCardPosition() {
+  // Modes 1 & 2: yellow card 150px above center; Mode 3: top area (blue card below)
+  $("disp1").style.top = (mode === 3) ? "17%" : "calc(40% - 150px)";
+}
+
 $("btnMode").onclick = function () {
   mode = (mode % 3) + 1;
   $("btnMode").textContent = "Mode " + mode;
@@ -392,9 +400,21 @@ function renderMetro() {
   }
 }
 
+var metroFlashTO = null;
+
+function flashMetro() {   // 50% brighter flash on beats 1 and 5
+  $("btnMetronome").style.background = "#8e9d9c";
+  if (metroFlashTO) clearTimeout(metroFlashTO);
+  metroFlashTO = setTimeout(function () {
+    $("btnMetronome").style.background = "";
+    metroFlashTO = null;
+  }, 120);
+}
+
 function metroTick() {
   metroBeat = metroBeat % 8 + 1;
   renderMetro();
+  if (metroBeat === 1 || metroBeat === 5) flashMetro();
   if (metroState === 2) playMetroBeat();
   if (metroBeat === 6) showNext();   // change the move string on count 6
 }
@@ -408,6 +428,8 @@ function startMetronome() {
 
 function stopMetronome() {
   if (metroIntervalH) { clearInterval(metroIntervalH); metroIntervalH = null; }
+  if (metroFlashTO) { clearTimeout(metroFlashTO); metroFlashTO = null; }
+  $("btnMetronome").style.background = "";
   schedule();   // resume the normal string timing
 }
 
