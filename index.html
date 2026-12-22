@@ -14,7 +14,7 @@
   #btnMenu { left:1.5%; top:2%; width:6vw; height:9vh; min-width:44px; min-height:44px; }
   #btnMenu .bar { display:block; width:55%; height:6%; max-height:6px; margin:14% auto; background:#c9cedb; border-radius:3px; }
   #btnPower { right:1.5%; top:2%; width:6vw; height:9vh; min-width:44px; min-height:44px; }
-  #btnMenu, #btnPower { opacity:0.5; }
+  #btnMenu, #btnPower { opacity:0.5; z-index:6; }   /* always above the panel (z-index 5) — never blocked */
 
   /* ---- displays ---- */
   #disp1, #disp2 { position:absolute; left:0; width:100%; display:flex; align-items:center; justify-content:center;
@@ -50,16 +50,17 @@
               font-size:calc(min(13vw, 22vh) * 0.87); position:relative; left:10px; }
 
   /* ---- selection panel ---- */
-  #panel { position:absolute; left:1.5%; top:10%; width:46%; height:84%; background:#1a1a1a;
+  #panel { position:absolute; left:1.5%; top:10%; width:80.5%; height:84%; background:#1a1a1a;   /* 75% wider (46% → 80.5%) */
            border:2px solid #3c404e; border-radius:18px;
            display:none; flex-direction:column; padding:1%; box-sizing:border-box; z-index:5; }
   #panel.open { display:flex; }
   #panel .row { display:flex; gap:1%; margin:0.6% 0; }
+  #panel .row:first-child { margin-top:2.5%; }   /* top button row shifted 35% lower (≈ ⅓ of a button's height) */
   #panel .row button { flex:1; background:gray; color:#000; font-weight:bold; border:0; cursor:pointer;
                        padding:2.2% 0; font-size:clamp(24px, 5.2vh, 48px); border-radius:10px; }
   #list { flex:1; overflow-y:auto; background:#232323; margin:0.6% 0; }
   .item { display:flex; align-items:center; color:#fff; cursor:pointer;
-          font-size:clamp(24px, 5.6vh, 52px); padding:0.25em 0.5em; }
+          font-size:clamp(24px, 5.6vh, 52px); padding:0.125em 0.5em; }   /* line gap 50% smaller */
   .item .box { width:0.55em; height:0.55em; border:2px solid #666; background:#373737;
                border-radius:22%; margin-right:0.6em; flex:0 0 auto; position:relative; box-sizing:border-box; }
   .item.checked .box { background-color:#1E90FF; border-color:#1E90FF; }
