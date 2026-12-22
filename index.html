@@ -279,8 +279,9 @@ $("fileInput").onchange = function () {
   this.value = "";   // allow re-loading the same file again
 };
 function applyCardPosition() {
-  // Modes 1 & 2: yellow card 150px above center; Mode 3: top area (blue card below)
-  $("disp1").style.top = (mode === 3) ? "17%" : "calc(40% - 150px)";
+  // Modes 1 & 2: yellow card 150px above center (clamped so short landscape screens keep it on-screen);
+  // Mode 3: top area (blue card below)
+  $("disp1").style.top = (mode === 3) ? "17%" : "max(6%, calc(40% - 150px))";
 }
 
 $("btnMode").onclick = function () {
