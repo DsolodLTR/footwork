@@ -279,9 +279,12 @@ $("fileInput").onchange = function () {
   this.value = "";   // allow re-loading the same file again
 };
 function applyCardPosition() {
-  // Modes 1 & 2: yellow card 150px above center (clamped so short landscape screens keep it on-screen);
-  // Mode 3: top area (blue card below)
-  $("disp1").style.top = (mode === 3) ? "17%" : "max(6%, calc(40% - 150px))";
+  // Modes 1 & 2: yellow card centered in the upper 2/3 of the screen - simple percentages only,
+  // so it is always fully visible even on short landscape phone screens (no fixed-pixel math).
+  // Mode 3: top area (yellow card), blue card stays below it.
+  var d1 = $("disp1");
+  if (mode === 3) { d1.style.top = "17%"; d1.style.height = "20%"; }
+  else { d1.style.top = "0"; d1.style.height = "66%"; }
 }
 
 $("btnMode").onclick = function () {
@@ -444,7 +447,7 @@ $("btnMetronome").onclick = function (e) {
 };
 
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.close(); });
-window.addEventListener("resize", fitFont);
+window.addEventListener("resize", function () { fitFont(); applyCardPosition(); });
 
 // keep the screen awake during practice (best effort)
 document.addEventListener("pointerdown", function () {
