@@ -46,6 +46,13 @@
                   border:0; border-radius:24%; cursor:pointer; background:#1e3c39; padding:0;
                   display:flex; align-items:center; justify-content:center; z-index:3; }
   #btnMetronome svg { width:87.5%; height:87.5%; }   /* icon 75% bigger */
+  #btnCount { position:absolute; left:calc(5.25vw + min(13vw, 22vh)); bottom:6%;
+              width:12vh; height:12vh; border:0; border-radius:50%; cursor:pointer;
+              background:#6c6c4c; padding:0; display:flex; align-items:center; justify-content:center; z-index:3; }
+  #btnCount svg { position:absolute; left:0; top:0; width:100%; height:100%; }
+  #countTxt { color:#000; font-weight:900; font-family:"Arial Black", Arial, sans-serif;
+              line-height:1; position:relative; }
+  #btnCount.flash { filter:brightness(1.5); }   /* 50% brighter flash on click */
   #metroNum { color:#969cab; font-weight:normal; line-height:1; font-family:inherit;
               font-size:calc(min(13vw, 22vh) * 0.87);
               display:block; width:100%; text-align:center; }   /* geometric center, robust on all browsers */
@@ -100,6 +107,17 @@
     </svg>
     <span id="metroNum" style="display:none"></span>
   </button>
+  <button id="btnCount" title="Count">
+    <svg viewBox="0 0 100 100">
+      <g fill="none" stroke="rgb(72,72,58)" stroke-width="5.2">
+        <path d="M 80.8 77.8 A 41.5 41.5 0 0 1 21.2 79.8"/>
+        <path d="M 19.2 22.2 A 41.5 41.5 0 0 1 78.8 20.2"/>
+      </g>
+      <polygon points="12.9,71.8 26.6,74.2 15.8,85.4" fill="rgb(72,72,58)"/>
+      <polygon points="87.1,28.2 73.4,25.8 84.2,14.6" fill="rgb(72,72,58)"/>
+    </svg>
+    <span id="countTxt">COUNT</span>
+  </button>
   <button id="btnMinus" class="ctl">−</button>
   <button id="btnMode"  class="ctl">Mode 1</button>
   <button id="btnPlus"  class="ctl">+</button>
@@ -130,6 +148,7 @@ var MAPPING_LIST = ["Basic Inside", "Basic Outside", "Inside Turn", "Outside Tur
 var currentList = [];
 var currentName = "Footwork";
 var checked = [];
+var order = [];   // indices in the order the strings were chosen (Mode 1 follows it)
 var bpm = 90;
 var mode = 1;
 var seq = 0;
@@ -149,8 +168,8 @@ function schedule() {
 
 function selected() {
   var out = [];
-  for (var i = 0; i < currentList.length; i++) if (checked[i]) out.push(currentList[i]);
-  return out;
+  for (var k = 0; k < order.length; k++) { var i = order[k]; if (checked[i]) out.push(currentList[i]); }
+  return out;   // chosen order, not list order
 }
 
 function setBlue2(t) {
@@ -213,7 +232,12 @@ function renderList() {
       var box = document.createElement("span"); box.className = "box";
       var txt = document.createElement("span"); txt.textContent = list[idx];
       row.appendChild(box); row.appendChild(txt);
-      row.onclick = function () { checked[idx] = !checked[idx]; renderList(); };
+      row.onclick = function () {
+        checked[idx] = !checked[idx];
+        if (checked[idx]) order.push(idx);                        // remember the chosen order
+        else { var p = order.indexOf(idx); if (p >= 0) order.splice(p, 1); }
+        renderList();
+      };
       host.appendChild(row);
     })(i);
   }
@@ -223,7 +247,8 @@ function loadList(arr, name) {
   currentList = arr;
   currentName = name;
   checked = [];
-  for (var i = 0; i < arr.length; i++) checked.push(true);  // all selected by default
+  order = [];
+  for (var i = 0; i < arr.length; i++) { checked.push(true); order.push(i); }  // all selected by default
   renderList();
   fitFont();
   seq = 0;
@@ -258,8 +283,17 @@ function attachHold(el, delta) {
 /* ---- wiring ---- */
 $("btnMenu").onclick = function () { $("panel").classList.toggle("open"); };
 $("btnClose").onclick = function () { $("panel").classList.remove("open"); };
-$("btnAll").onclick = function () { for (var i = 0; i < checked.length; i++) checked[i] = true; renderList(); };
-$("btnClear").onclick = function () { for (var i = 0; i < checked.length; i++) checked[i] = false; renderList(); };
+$("btnAll").onclick = function () {
+  for (var i = 0; i < checked.length; i++) checked[i] = true;
+  order = [];
+  for (var i = 0; i < checked.length; i++) order.push(i);   // ALL = list order
+  renderList();
+};
+$("btnClear").onclick = function () {
+  for (var i = 0; i < checked.length; i++) checked[i] = false;
+  order = [];   // fresh order as you re-choose
+  renderList();
+};
 $("btnFootwork").onclick = function () { loadList(DEFAULT_LIST, "Footwork"); };
 $("btnMapping").onclick = function () { loadList(MAPPING_LIST, "Mapping"); };
 $("btnLoad").onclick = function () { $("fileInput").click(); };
@@ -447,8 +481,35 @@ $("btnMetronome").onclick = function (e) {
   else { stopMetronome(); renderMetro(); }
 };
 
+// COUNT: metronome restarts from count 1 and the string timing restarts —
+// the string on screen stays the same and the Mode 1 sequence keeps going (seq untouched)
+$("btnCount").onclick = function (e) {
+  e.stopPropagation();
+  metroUnlock();
+  var b = $("btnCount");
+  b.classList.add("flash");
+  setTimeout(function () { b.classList.remove("flash"); }, 120);   // 50% brighter flash
+  metroBeat = 1;
+  renderMetro();
+  if (metroIntervalH) { clearInterval(metroIntervalH); metroIntervalH = setInterval(metroTick, 60000 / bpm); }
+  else { if (timerHandle) clearTimeout(timerHandle); schedule(); }
+};
+
+// "COUNT" text auto-fits the circle (106% of its width), like the EXE
+function fitCountFont() {
+  var btn = $("btnCount"), t = $("countTxt");
+  if (!btn || !t) return;
+  var maxW = btn.clientWidth * 1.06;
+  var size = Math.floor(btn.clientHeight * 0.55);
+  while (size > 6) {
+    t.style.fontSize = size + "px";
+    if (t.offsetWidth <= maxW) break;
+    size--;
+  }
+}
+
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.close(); });
-window.addEventListener("resize", function () { fitFont(); applyCardPosition(); });
+window.addEventListener("resize", function () { fitFont(); applyCardPosition(); fitCountFont(); });
 
 // keep the screen awake during practice (best effort)
 document.addEventListener("pointerdown", function () {
@@ -459,6 +520,7 @@ document.addEventListener("pointerdown", function () {
 
 /* ---- start ---- */
 loadList(DEFAULT_LIST, "Footwork");
+fitCountFont();
 showNext();
 schedule();
 </script>
